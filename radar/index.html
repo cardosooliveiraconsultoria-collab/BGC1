@@ -265,7 +265,7 @@ const ICON = {
 };
 const PAGINAS = [
   { id: 'geral', nome: 'Visão geral', grupo: 'Painel' },
-  { id: 'principal', nome: 'Credenciamentos de Saúde', grupo: 'Oportunidades', cat: 'principal' },
+  { id: 'principal', nome: 'Credenciamentos e Dispensas de Saúde', grupo: 'Oportunidades', cat: 'principal' },
   { id: 'consultoria', nome: 'Consultoria', grupo: 'Oportunidades', cat: 'consultoria' },
   { id: 'agro', nome: 'Agro e Gestão de Pessoas', grupo: 'Oportunidades', cat: 'agro' },
   { id: 'construcao', nome: 'Construção Civil', grupo: 'Oportunidades', cat: 'construcao' },
@@ -407,7 +407,15 @@ function renderTopo() {
   $('#sub').textContent = subs[p.id];
   const av = [];
   if (!temServidor) av.push('Ligando as funções de <b>baixar edital, acompanhar e buscar agora</b>… Se esta mensagem não sumir em alguns segundos, feche e abra de novo pelo atalho <b>Painel Credenciamentos</b>. A consulta aos editais funciona normalmente.');
-  if (D.erros && D.erros.length) av.push(`A última busca teve ${D.erros.length} falha(s) de consulta; alguns processos podem estar faltando.`);
+  if (D.geradoEm) {
+    const horas = (Date.now() - new Date(D.geradoEm).getTime()) / 36e5;
+    if (horas > 30) av.push(`<b>Atenção: os dados são de ${new Date(D.geradoEm).toLocaleDateString('pt-BR')}</b> — a busca mais recente ainda não terminou. Ela roda sozinha várias vezes ao dia até concluir; também dá para usar o botão de buscar agora.`);
+  }
+  if (D.erros && D.erros.length) {
+    const pncp = D.erros.filter(e => /pncp/i.test(e)).length, outros = D.erros.filter(e => !/pncp/i.test(e));
+    if (pncp) av.push(`A última busca teve ${pncp} falha(s) de consulta ao PNCP; alguns processos podem estar faltando (a próxima busca tenta de novo).`);
+    outros.forEach(e => av.push(e.replace(/^Diarios oficiais: /, 'Diários oficiais: ')));
+  }
   $('#avisos').innerHTML = av.map(a => `<div class="aviso">${a}</div>`).join('');
   $('#btAtualizar').disabled = !temServidor;
   $('#btExportar').style.display = p.cat ? '' : 'none';
