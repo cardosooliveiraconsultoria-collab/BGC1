@@ -251,6 +251,7 @@ const D = window.DADOS || { itens: [], regioes: [], erros: [], hoje: '', geradoE
 const ICON = {
   geral: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
   principal: '<path d="M12 21s-7-4.5-9-9.5C1.6 7.6 4.3 4 8 4c1.8 0 3.2 1 4 2.2C12.8 5 14.2 4 16 4c3.7 0 6.4 3.6 5 7.5-2 5-9 9.5-9 9.5z"/>',
+  dispensa: '<path d="M6 2h9l5 5v15H6zM14 2v6h6M9 15l2 2 4-4"/>',
   consultoria: '<path d="M4 7h16v12H4zM9 7V5h6v2M4 12h16"/>',
   construcao: '<path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6M2 11l10-7 10 7"/>',
   agro: '<path d="M12 21V10M12 10c0-4 3-7 8-7 0 5-3 8-8 7zM12 14c0-3-2.5-5.5-7-5.5 0 4 2.5 6 7 5.5zM6 21h12"/>',
@@ -265,7 +266,8 @@ const ICON = {
 };
 const PAGINAS = [
   { id: 'geral', nome: 'Visão geral', grupo: 'Painel' },
-  { id: 'principal', nome: 'Credenciamentos e Dispensas de Saúde', grupo: 'Oportunidades', cat: 'principal' },
+  { id: 'principal', nome: 'Credenciamentos de Saúde', grupo: 'Oportunidades', cat: 'principal' },
+  { id: 'dispensa', nome: 'Dispensas de Licitação', grupo: 'Oportunidades', cat: 'dispensa' },
   { id: 'consultoria', nome: 'Consultoria', grupo: 'Oportunidades', cat: 'consultoria' },
   { id: 'agro', nome: 'Agro e Gestão de Pessoas', grupo: 'Oportunidades', cat: 'agro' },
   { id: 'construcao', nome: 'Construção Civil', grupo: 'Oportunidades', cat: 'construcao' },
@@ -288,6 +290,8 @@ const SUB = {
   obra_manutencao: 'Manutenção predial / serviços de engenharia', obra_materiais: 'Materiais de construção', obra_outros: 'Outras obras',
   graf_crachas: 'Crachás de identificação (feiras, congressos, eventos)', graf_impressos: 'Serviços gráficos e impressos', graf_visual: 'Comunicação visual (banners, faixas, placas)', graf_papelaria: 'Papelaria e material de expediente', graf_escolar: 'Material escolar',
   frete_transporte: 'Transporte de cargas, fretes e mudanças', frete_caminhao: 'Locação / credenciamento de caminhões (inclusive pipa)',
+  disp_saude: 'Saúde', disp_consultoria: 'Consultoria / assessoria / sistemas', disp_agro: 'Agro e gestão de pessoas', disp_obras: 'Obras e serviços de engenharia',
+  disp_grafica: 'Gráficos e papelaria', disp_frete: 'Fretes e transporte de cargas', disp_cultura: 'Cultura', disp_outros: 'Outros produtos e serviços',
   mei_exclusiva: 'Exclusiva ME/EPP (MEI pode participar)', mei_cota: 'Cota reservada ME/EPP', mei_dispensa: 'Dispensa – pequeno valor', mei_cita: 'Cita MEI / microempreendedor'
 };
 // aba MEI: o item continua na aba de origem; esta aba mostra os marcados com mei = 'sim' (regiões de Janaúba e Montes Claros)
@@ -392,11 +396,12 @@ function renderTopo() {
   const subs = {
     geral: 'Editais publicados recentemente e prazos — saúde, consultoria, outras oportunidades e cultura',
     principal: 'Credenciamentos de exames e consultas nas cidades de atuação — Norte de MG, Sudoeste da BA e região de Rio Verde (GO) — e nos consórcios de saúde de cada região',
+    dispensa: 'Dispensas de licitação com prazo de proposta aberto, de todos os assuntos — nas cidades de atuação (MG, BA e GO) e, em consultoria, agro e cultura, em todo o estado',
     consultoria: 'Consultoria, assessoria, gestão, soluções especializadas, gestão de editais, implantação de sistemas e aplicativos — MG e BA',
     agro: 'Credenciamentos e contratações de consultoria agropecuária — ATER, zootecnia e pecuária, RH e capacitação no agro — em programas federais (MAPA, ANATER, INCRA, Embrapa…) e estaduais de todo o Brasil e municipais de MG, BA e GO',
     construcao: 'Contratação de construtoras e empreiteiras: obras, reformas, pavimentação, saneamento e serviços de engenharia nas cidades de atuação (MG, BA e GO)',
     grafica: 'Material gráfico, impressos, crachás de identificação, comunicação visual, papelaria, material de expediente e material escolar nas regiões de Janaúba e Montes Claros',
-    extra: 'Outros credenciamentos, pregões, dispensas e concorrências nas cidades de atuação',
+    extra: 'Outros credenciamentos, pregões e concorrências nas cidades de atuação (dispensas ficam na aba Dispensas de Licitação)',
     mei: 'Editais que um MEI pode disputar nas regiões de Janaúba e Montes Claros — itens exclusivos ou com cota para ME/EPP, dispensas de pequeno valor e avisos que citam MEI (todos os segmentos)',
     cultura: 'Editais culturais em Minas Gerais — federais, estaduais (SECULT, PNAB) e municipais',
     agencia: 'Agência de cargas: atalhos para as cargas do FreteBras saindo e chegando em Janaúba e região, carteira de motoristas parceiros e controle das negociações e comissões',
@@ -471,7 +476,7 @@ function renderGeral() {
   const cats = PAGINAS.filter(p => p.cat).map(p => { const a = daCat(p.cat); return `<tr data-ir="${p.id}"><td>${p.nome}</td><td class="n novo">${a.filter(ehNovo).length ? '+' + a.filter(ehNovo).length : ''}</td><td class="n" style="color:var(--rec)">${a.filter(i => pub(i) >= LIM_REC).length}</td><td class="n">${a.length}</td></tr>`; }).join('');
   const prazos = at.filter(i => { const d = diasAte(i.encerramento); return d !== null && d >= 0 && d <= 7; }).sort((a, b) => String(a.encerramento).localeCompare(String(b.encerramento))).slice(0, 8);
   const destaques = at.filter(i => pub(i) >= LIM_REC).sort((a, b) => pub(b).localeCompare(pub(a)));
-  const nomeCat = { principal: 'Saúde', consultoria: 'Consultoria', agro: 'Agro', construcao: 'Construção', grafica: 'Gráficos', frete: 'Fretes', extra: 'Extra', cultura: 'Cultura' };
+  const nomeCat = { principal: 'Saúde', dispensa: 'Dispensa',consultoria: 'Consultoria', agro: 'Agro', construcao: 'Construção', grafica: 'Gráficos', frete: 'Fretes', extra: 'Extra', cultura: 'Cultura' };
   return `<div class="grade2">
     <section class="bloco"><h3>Editais abertos por data de publicação <small>últimos 30 dias · dourado = novos</small></h3><div class="corpo grafico">${grafico}</div></section>
     <section class="bloco"><h3>Por categoria <small>novos · 30 dias · abertos</small></h3><div class="corpo"><table class="tabcat">${cats}</table></div></section>
@@ -519,7 +524,7 @@ function renderArvore() {
 function renderLista() {
   const p = pagAtual(); const l = filtrados();
   const opts = p.cat === 'principal' ? [['', 'Todas as relevâncias'], ['alta', 'Relevância alta'], ['verificar', 'Verificar (saúde geral)'], ['consorcio', 'Consórcios']]
-    : [['', 'Todas as categorias'], ...Object.entries(SUB).filter(([k]) => k.startsWith({ cultura: 'cult_', consultoria: 'cons_', agro: 'agro_', construcao: 'obra_', grafica: 'graf_', frete: 'frete_', mei: 'mei_', extra: '' }[p.cat] || '') && (p.cat !== 'extra' || !/^(cult|cons|obra|agro|graf|frete|mei)_/.test(k)))];
+    : [['', 'Todas as categorias'], ...Object.entries(SUB).filter(([k]) => k.startsWith({ cultura: 'cult_', consultoria: 'cons_', agro: 'agro_', construcao: 'obra_', grafica: 'graf_', frete: 'frete_', mei: 'mei_', dispensa: 'disp_', extra: '' }[p.cat] || '') && (p.cat !== 'extra' || !/^(cult|cons|obra|agro|graf|frete|mei|disp)_/.test(k)))];
   const per = [['novos', 'Novos'], ['7', '7 dias'], ['30', '30 dias'], ['todos', 'Todos']];
   let h = `<div class="filtros">
     <input type="search" id="fBusca" placeholder="Buscar por objeto, órgão, cidade ou nº do processo" value="${esc(E.busca)}">
